@@ -1,6 +1,7 @@
 #include<iostream>
 #include<vector>
 #include<string>
+#include<fstream>
 using namespace std;
 
 struct passenger{
@@ -11,55 +12,96 @@ struct seat{
     char status;
     passenger p;
 };
+
 const int bus_rows = 4;
 const int bus_cols = 6;
-
 const int train_rows = 6;
 const int train_cols = 8;
 
 seat bus[bus_rows][bus_cols];
 seat train[train_rows][train_cols];
-vector<int>bookedids;
+vector<int> bookedids;
 
 void initializeseats()
 {
     for(int i=1;i<bus_rows;i++)
         for(int j=1;j<bus_cols;j++)
-        bus[i][j].status='0';
-        
+            bus[i][j].status='0';
+
     for(int i=1;i<train_rows;i++)
         for(int j=1;j<train_cols;j++)
-        train[i][j].status='0';
+            train[i][j].status='0';
+}
+
+void loadfromfile()
+{
+    ifstream fin("data.txt");
+    if(!fin) return;
+
+    int type,r,c,id;
+    string name;
+
+    while(fin>>type>>r>>c>>id){
+        fin.ignore();
+        getline(fin,name);
+        if(type==1){
+            bus[r][c].status='R';
+            bus[r][c].p.id=id;
+            bus[r][c].p.name=name;
+        }
+        else{
+            train[r][c].status='R';
+            train[r][c].p.id=id;
+            train[r][c].p.name=name;
+        }
+        bookedids.push_back(id);
+    }
+    fin.close();
+}
+
+void savetofile()
+{
+    ofstream fout("data.txt");
+    for(int i=1;i<bus_rows;i++)
+        for(int j=1;j<bus_cols;j++)
+            if(bus[i][j].status=='R')
+                fout<<1<<" "<<i<<" "<<j<<" "<<bus[i][j].p.id<<" "<<bus[i][j].p.name<<endl;
+
+    for(int i=1;i<train_rows;i++)
+        for(int j=1;j<train_cols;j++)
+            if(train[i][j].status=='R')
+                fout<<2<<" "<<i<<" "<<j<<" "<<train[i][j].p.id<<" "<<train[i][j].p.name<<endl;
+
+    fout.close();
 }
 
 void showbusseats()
 {
     cout<<endl<<"Bus Seats "<<endl;
-     for(int i=1;i<bus_rows;i++){
+    for(int i=1;i<bus_rows;i++){
         for(int j=1;j<bus_cols;j++)
-       cout<< bus[i][j].status<<" ";
-      cout<<endl;
-     }
+            cout<<bus[i][j].status<<" ";
+        cout<<endl;
+    }
 }
 
 void showtrainseats()
 {
     cout<<endl<<"Train Seats "<<endl;
-     for(int i=1;i<train_rows;i++){
+    for(int i=1;i<train_rows;i++){
         for(int j=1;j<train_cols;j++)
-       cout<<train[i][j].status<<" ";
-      cout<<endl;
-  }
+            cout<<train[i][j].status<<" ";
+        cout<<endl;
+    }
 }
 
 void reservebusseats()
 {
     showbusseats();
-    int r;
-    int c;
+    int r,c;
     cout<<endl<<"Enter row and cols to reserve bus seats :";
     cin>>r>>c;
-    
+
     if(r>=0&&r<bus_rows&&c>=0&&c<bus_cols){
         if(bus[r][c].status=='0'){
             cout<<" Passenger ID: ";
@@ -67,179 +109,166 @@ void reservebusseats()
             cout<<"Passenger Name: ";
             cin.ignore();
             getline(cin,bus[r][c].p.name);
-            
-            bus[r][c].status = 'R';
+
+            bus[r][c].status='R';
             bookedids.push_back(bus[r][c].p.id);
             cout<<"Seat reserved successfully at row "<<r<<" column "<<c<<endl;
             showbusseats();
-       }
-          else
-            cout<<"seat already reserved "<<endl;
-       }
-         else
-          cout<<"Invalid Seat "<<endl;  
+        }
+        else cout<<"seat already reserved "<<endl;
+    }
+    else cout<<"Invalid Seat "<<endl;
 }
 
-  void cancelbusseats()
-  {
+void cancelbusseats()
+{
     showbusseats();
-    int r;
-    int c;
+    int r,c;
     char input;
     cout<<endl<<"Enter row and cols to reserve bus seats :";
     cin>>r>>c;
-    
+
     if(r>=0&&r<bus_rows&&c>=0&&c<bus_cols&&bus[r][c].status=='R'){
         cout<<" Cancel seat ";
         cin>>input;
         if(input=='0'){
-            for(int i=1;i<bookedids.size();i++)
-               if(bookedids[i]==bus[r][c].p.id){
-                   bookedids.erase(bookedids.begin()+i);
-                   break;
-               }
-               bus[r][c].status='0';
-               bus[r][c].p.id=0;
-               bus[r][c].p.name="";
-               cout<<"seat cancelled successfully "<<endl;
-               showbusseats();
-            }
-             else
-               cout<<"Seat not cancelled "<<endl;
+            for(int i=0;i<bookedids.size();i++)
+                if(bookedids[i]==bus[r][c].p.id){
+                    bookedids.erase(bookedids.begin()+i);
+                    break;
+                }
+            bus[r][c].status='0';
+            bus[r][c].p.id=0;
+            bus[r][c].p.name="";
+            cout<<"seat cancelled successfully "<<endl;
+            showbusseats();
         }
-           else
-             cout<<"Invalid or Empty seat "<<endl;
-  }
-  void reservetrainseats()
-  {
+        else cout<<"Seat not cancelled "<<endl;
+    }
+    else cout<<"Invalid or Empty seat "<<endl;
+}
+
+void reservetrainseats()
+{
     showtrainseats();
-    int r;
-    int c;
+    int r,c;
     cout<<endl<<"Enter row and cols to reserve train seats :";
     cin>>r>>c;
-    
+
     if(r>=0&&r<train_rows&&c>=0&&c<train_cols){
         if(train[r][c].status=='0'){
             cout<<" Passenger ID: ";
             cin>>train[r][c].p.id;
             cout<<"Passenger Name: ";
+            cin.ignore();
             getline(cin,train[r][c].p.name);
-            
+
             train[r][c].status='R';
             bookedids.push_back(train[r][c].p.id);
             cout<<"Seat reserved successfully at row "<<r<<" column "<<c<<endl;
             showtrainseats();
-       }
-          else
-            cout<<"seat already reserved "<<endl;
-       }
-         else
-          cout<<"Invalid Seat "<<endl;  
+        }
+        else cout<<"seat already reserved "<<endl;
+    }
+    else cout<<"Invalid Seat "<<endl;
 }
 
-  void canceltrainseats()
-  {
+void canceltrainseats()
+{
     showtrainseats();
-    int r;
-    int c;
+    int r,c;
     char input;
     cout<<endl<<"Enter row and cols to reserve bus seats :";
     cin>>r>>c;
-    
+
     if(r>=0&&r<train_rows&&c>=0&&c<train_cols&&train[r][c].status=='R'){
         cout<<" Cancel seat ";
         cin>>input;
         if(input=='0'){
-            for(int i=1;i<bookedids.size();i++)
-               if(bookedids[i]==train[r][c].p.id){
-                   bookedids.erase(bookedids.begin()+i);
-                   break;
-               }
-               train[r][c].status='0';
-               train[r][c].p.id=0;
-               train[r][c].p.name="";
-               cout<<"seat cancelled successfully "<<endl;
-               showtrainseats();
-            }
-             else
-               cout<<"Seat not cancelled "<<endl;
+            for(int i=0;i<bookedids.size();i++)
+                if(bookedids[i]==train[r][c].p.id){
+                    bookedids.erase(bookedids.begin()+i);
+                    break;
+                }
+            train[r][c].status='0';
+            train[r][c].p.id=0;
+            train[r][c].p.name="";
+            cout<<"seat cancelled successfully "<<endl;
+            showtrainseats();
         }
-           else
-             cout<<"Invalid or Empty seat "<<endl;
-  }
-  
-  void searchpassengers()
-  {
-  int id;
-  cout<<"Enter passenger ID: ";
-  cin>>id;
-  bool found = false;
-  for(int i=1;i<bookedids.size();i++)
-  if(bookedids[i]==id){
-      found=true;
-      break;
-  }
-    if(!found){
-        cout<<"Passenger not found ";
-        return;
+        else cout<<"Seat not cancelled "<<endl;
     }
+    else cout<<"Invalid or Empty seat "<<endl;
+}
+
+void searchpassengers()
+{
+    int id;
+    cout<<"Enter passenger ID: ";
+    cin>>id;
+
     for(int i=1;i<bus_rows;i++)
         for(int j=1;j<bus_cols;j++)
-        if(bus[i][j].status=='R'&&bus[i][j].p.id==id){
-            cout<<"Passenger found at row "<<i<<" column "<<j<<endl;
-             return;
-        }
-         for(int i=1;i<train_rows;i++)
+            if(bus[i][j].status=='R'&&bus[i][j].p.id==id){
+                cout<<"Passenger found at row "<<i<<" column "<<j<<endl;
+                return;
+            }
+
+    for(int i=1;i<train_rows;i++)
         for(int j=1;j<train_cols;j++)
-        if(train[i][j].status=='R'&&train[i][j].p.id==id){
-            cout<<"Passenger found at row "<<i<<" column "<<j<<endl;
-             return;
-        }
-      
-  }
-int main() {
-    
+            if(train[i][j].status=='R'&&train[i][j].p.id==id){
+                cout<<"Passenger found at row "<<i<<" column "<<j<<endl;
+                return;
+            }
+
+    cout<<"Passenger not found ";
+}
+
+int main()
+{
     initializeseats();
+    loadfromfile();
+
     int choice,option;
-  do{
-      cout<<"----Reservation Menu-----"<<endl;
-      cout<<"1.Bus reservation "<<endl;
-      cout<<"2.Train reservation "<<endl;
-      cout<<"3.Exit "<<endl;
-      cout<<"Enter your choice ";
-      cin>>choice;
-      
-      if(choice==1){
-          cout<<endl<<"Bus reservation "<<endl;
-          cout<<"1.Show seats "<<endl;
-          cout<<"2.Reserve seats "<<endl;
-          cout<<"3.Cancel seats "<<endl;
-          cout<<"4.Search passenger "<<endl;
-          cout<<"Select option ";
-          cin>>option;
-          
-          if(option==1) showbusseats();
-          else if(option==2) reservebusseats();
-          else if(option==3) cancelbusseats();
-          else if(option==4) searchpassengers();
-      }
-      else if(choice==2){
-           cout<<endl<<"Train reservation "<<endl;
-          cout<<"1.Show seats "<<endl;
-          cout<<"2.Reserve seats "<<endl;
-          cout<<"3.Cancel seats "<<endl;
-          cout<<"4.Search passenger "<<endl;
-          cout<<"Select option ";
-          cin>>option;
-          
-          if(option==1) showtrainseats();
-          else if(option==2) reservetrainseats();
-          else if(option==3) canceltrainseats();
-          else if(option==4) searchpassengers();
-          
-      }
-  } while(choice!=3);
-  cout<<endl<<"Thanku for using bus and train reservation system ";
-    
+    do{
+        cout<<"----Reservation Menu-----"<<endl;
+        cout<<"1.Bus reservation "<<endl;
+        cout<<"2.Train reservation "<<endl;
+        cout<<"3.Exit "<<endl;
+        cout<<"Enter your choice ";
+        cin>>choice;
+
+        if(choice==1){
+            cout<<endl<<"Bus reservation "<<endl;
+            cout<<"1.Show seats "<<endl;
+            cout<<"2.Reserve seats "<<endl;
+            cout<<"3.Cancel seats "<<endl;
+            cout<<"4.Search passenger "<<endl;
+            cout<<"Select option ";
+            cin>>option;
+
+            if(option==1) showbusseats();
+            else if(option==2) reservebusseats();
+            else if(option==3) cancelbusseats();
+            else if(option==4) searchpassengers();
+        }
+        else if(choice==2){
+            cout<<endl<<"Train reservation "<<endl;
+            cout<<"1.Show seats "<<endl;
+            cout<<"2.Reserve seats "<<endl;
+            cout<<"3.Cancel seats "<<endl;
+            cout<<"4.Search passenger "<<endl;
+            cout<<"Select option ";
+            cin>>option;
+
+            if(option==1) showtrainseats();
+            else if(option==2) reservetrainseats();
+            else if(option==3) canceltrainseats();
+            else if(option==4) searchpassengers();
+        }
+    }while(choice!=3);
+
+    savetofile();
+    cout<<endl<<"Thanku for using bus and train reservation system ";
     return 0;
 }
